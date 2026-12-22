@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "aihf"
-version = "2.2.0"
+version = "2.7.2"
 description = "An AI-powered hedge fund: LLM investor agents and quant alpha models you can build, backtest, and run from your terminal"
 authors = ["Virat Singh <virat.dot@gmail.com>"]
 license = "MIT"
@@ -45,6 +45,12 @@ pymysql = "^1.1.2"
 cryptography = "^46.0.6"
 feedparser = "^6.0.12"
 
+# Pay Financial Datasets per call with x402 instead of an API key: `pip install aihf[x402]`.
+x402 = {version = "^2.26", extras = ["evm", "requests"], optional = true}
+
+[tool.poetry.extras]
+x402 = ["x402"]
+
 [tool.poetry.scripts]
 aihf = "hedge_fund.run:main"
 
@@ -54,6 +60,8 @@ black = "^23.7.0"
 isort = "^5.12.0"
 flake8 = "^6.1.0"
 requests-mock = "^1.12.1"
+textual-dev = "^1.8.0"
+watchfiles = "^1.3.0"
 
 [build-system]
 requires = ["poetry-core"]
