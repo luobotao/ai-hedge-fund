@@ -15,10 +15,9 @@ from textual.widgets.option_list import Option
 
 from hedge_fund import paths
 from hedge_fund.data.client import API_KEY_ENV, has_data_credential, WALLET_KEY_ENV
-from hedge_fund.llm import is_supported, load_api_models, provider_for
+from hedge_fund.llm import DEFAULT_MODEL, is_supported, load_api_models, provider_for
 from hedge_fund.tui.keys import masked, missing_key, PROVIDER_ENV_VARS, save_credential
 from hedge_fund.tui.palette import BRIGHT, GREEN, MUTED, TEXT
-from hedge_fund.tui.shared import DEFAULT_MODEL_LABEL
 
 
 class HomeScreen(Screen):
@@ -56,17 +55,8 @@ class HomeScreen(Screen):
         yield Footer()
 
     def on_mount(self) -> None:
-        # Same seam as the CLI picker: HEDGE_FUND_LLM_MODEL steers every agent built
-        # downstream. Honor a preset from the shell — even an unlisted one, so
-        # a model newer than the registry still works — otherwise pin the
-        # default, so what the screen shows is what the agents use.
-        models = load_api_models()
-        preset = os.environ.get("HEDGE_FUND_LLM_MODEL")
-        known = {mid for _, mid, _ in models}
-        self._model_id = preset if preset in known else next(
-            (mid for label, mid, _ in models if label == DEFAULT_MODEL_LABEL),
-            models[0][1],
-        )
+        # Use the same ID as the CLI and agents, not a possibly ambiguous label.
+        self._model_id = os.environ.get("HEDGE_FUND_LLM_MODEL") or DEFAULT_MODEL
         os.environ["HEDGE_FUND_LLM_MODEL"] = self._model_id
         self._show_model()
         self.query_one("#home-menu", OptionList).focus()
@@ -85,6 +75,9 @@ class HomeScreen(Screen):
         """Set the key for the selected model's provider, before a run needs
         it. Replacing a key that already works is allowed on purpose."""
         provider = provider_for(self._model_id)
+        if provider == "ChatGPT":
+            self.notify("ChatGPT uses the Codex CLI. Run `codex login` in a terminal to sign in.")
+            return
         if provider is None:
             self.notify("Model is not in the registry — set its key by hand.",
                         severity="warning")
@@ -267,6 +260,10 @@ class ModelPickerScreen(ModalScreen[str | None]):
         for provider, models in self._by_provider().items():
             reachable = is_supported(provider)
             head = Text(provider.upper(), style=f"bold {BRIGHT}")
+            if provider == "ChatGPT":
+                head.append("   codex login", style=MUTED)
+            elif provider == "OpenAI":
+                head.append("   API key", style=MUTED)
             if not reachable:
                 head.append("   no client in v2 yet", style=MUTED)
             options.append(Option(head, disabled=True))
@@ -318,8 +315,11 @@ def demand_run_keys(app, resume) -> bool:
         app.push_screen(DataKeyPromptScreen(),
                         lambda saved: resume() if saved else None)
         return False
-    provider = provider_for(os.environ.get("HEDGE_FUND_LLM_MODEL", ""))
-    env_var = missing_key(provider) if provider else None
+    provider = provider_for(os.environ.get("HEDGE_FUND_LLM_MODEL") or DEFAULT_MODEL)
+    if provider is None:
+        app.notify("Unknown model. Press m on the home screen to select a model.", severity="error")
+        return False
+    env_var = missing_key(provider)
     if env_var is None:
         return True
     app.push_screen(KeyPromptScreen(provider, env_var),

@@ -74,7 +74,7 @@ CL=F        ✅ Oil Futures
 ### 症状
 
 ```bash
-poetry run python src/main.py --ticker 000001
+poetry run python -c "from hedge_fund.markets.router import MarketRouter; print(MarketRouter().get_prices('000001.SZ', '2024-01-02', '2024-01-05'))"
 ```
 
 输出错误：
@@ -122,9 +122,17 @@ print(f'CN stock: {len(prices)} records')  # 可能显示 0 records
 ### 方案 1: 使用美股测试 ✅ (推荐)
 
 ```bash
-# 美股数据使用 Financial Datasets API，不受限流影响
-poetry run python src/main.py --ticker AAPL --analysts-all --model "MiniMax-M2.5"
-poetry run python src/main.py --ticker MSFT,GOOGL,NVDA --analysts-all --model "MiniMax-M2.5"
+# 在项目根目录定义行情检查命令，不调用 LLM
+check_prices() {
+  poetry run python -c 'import sys
+from dotenv import load_dotenv
+from hedge_fund.markets.router import MarketRouter
+load_dotenv(".env")
+router = MarketRouter()
+for ticker in sys.argv[1:]:
+    print(ticker, len(router.get_prices(ticker, "2024-01-02", "2024-01-05")))' "$@"
+}
+check_prices AAPL MSFT GOOGL NVDA
 ```
 
 ### 方案 2: 等待冷却期 ⏰
@@ -135,7 +143,7 @@ echo "Waiting 30 minutes for rate limit reset..."
 sleep 1800
 
 # 然后重试
-poetry run python src/main.py --ticker 000001 --analysts-all --model "MiniMax-M2.5"
+check_prices 000001.SZ
 ```
 
 ### 方案 3: 使用 Tushare（推荐生产环境）🏆
@@ -176,7 +184,7 @@ data_sources = [
 #### 步骤 5: 测试
 
 ```bash
-poetry run python src/main.py --ticker 000001 --analysts-all --model "MiniMax-M2.5"
+check_prices 000001.SZ
 ```
 
 ### 方案 4: 使用代理 🌐
@@ -187,7 +195,7 @@ export HTTP_PROXY=http://your-proxy:port
 export HTTPS_PROXY=http://your-proxy:port
 
 # 运行
-poetry run python src/main.py --ticker 000001 --analysts-all --model "MiniMax-M2.5"
+check_prices 000001.SZ
 ```
 
 ### 方案 5: 增加缓存时间 💾
@@ -238,13 +246,10 @@ DEFAULT_TTL = 3600  # 原来是 300
 运行以下命令验证系统状态：
 
 ```bash
-# 1. 测试美股（应该正常）
-poetry run python src/main.py --ticker AAPL --analysts "warren_buffett" --model "MiniMax-M2.5"
+# 使用上面方案 1 中的函数分别验证美股与 A 股
+check_prices AAPL 000001.SZ
 
-# 2. 测试 A股（可能失败）
-poetry run python src/main.py --ticker 000001 --analysts "warren_buffett" --model "MiniMax-M2.5"
-
-# 3. 查看日志
+# 查看日志
 # 如果看到 "Rate limited" 或 "Connection aborted" → 数据源限流
 # 如果看到 "✓ Retrieved X records" → 数据获取成功
 ```

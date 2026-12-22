@@ -24,17 +24,16 @@ PROVIDER_ENV_VARS = {
     "DeepSeek": "DEEPSEEK_API_KEY",
     "Google": "GOOGLE_API_KEY",
     "Kimi": "KIMI_API_KEY",
-    "Meituan": "MEITUAN_API_KEY",
-    "MiniMax": "MINIMAX_API_KEY",
     "TypeSafe": "TYPESAFE_API_KEY",
 }
 
 # Providers v2 has a client for (see client.py:make_llm). Anything in the
 # registry but missing here is shown in the picker and not selectable — better
 # a greyed row than a run that dies on an id the transport rejects.
-SUPPORTED_PROVIDERS = frozenset(PROVIDER_ENV_VARS)
+SUPPORTED_PROVIDERS = frozenset(PROVIDER_ENV_VARS) | {"ChatGPT"}
 
-_FALLBACK = ("Opus 5.5", "claude-opus-5-5", "Anthropic")
+DEFAULT_MODEL = "codex:gpt-6-astra"
+_FALLBACK = ("GPT-6 Astra", DEFAULT_MODEL, "ChatGPT")
 
 
 def load_api_models() -> list[tuple[str, str, str]]:
@@ -53,10 +52,15 @@ def load_api_models() -> list[tuple[str, str, str]]:
 
 
 def provider_for(model_id: str) -> str | None:
-    """Which provider serves a model id. None if it is not in the registry —
-    a hand-exported HEDGE_FUND_LLM_MODEL should not be second-guessed."""
-    return next((prov for _, mid, prov in load_api_models() if mid == model_id),
-                None)
+    """Support newer API models without silently routing other unknown IDs."""
+    for _, mid, provider in load_api_models():
+        if mid == model_id:
+            return provider
+    if model_id.startswith("claude-"):
+        return "Anthropic"
+    if model_id.startswith("gpt-"):
+        return "OpenAI"
+    return None
 
 
 def env_var_for(provider: str) -> str | None:

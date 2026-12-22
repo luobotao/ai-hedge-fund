@@ -26,7 +26,7 @@
 - **src/agents/**：各个代理的实现及其投资策略
 - **src/graph/state.py**：LangGraph 状态定义和工具函数
 - **src/backtesting/**：回测引擎，包含投资组合跟踪、交易执行和性能指标
-- **src/llm/models.py**：LLM 提供商抽象层，支持 OpenAI、Anthropic、Google、Groq、DeepSeek、Ollama、Azure OpenAI、xAI、GigaChat、OpenRouter 和美团/MiniMax
+- **hedge_fund/llm/**：LLM 提供商抽象层，支持 ChatGPT 登录和独立的 API Key 通道
 - **src/tools/api.py**：金融数据 API 集成
 - **app/backend/**：FastAPI Web 应用后端
 - **app/frontend/**：React + Vite 前端，使用 XyFlow 进行图可视化
@@ -78,7 +78,7 @@ poetry run flake8 src/ tests/
 - `--tickers`: 必需，股票代码列表，用逗号分隔（例如：AAPL,MSFT,GOOGL）
 - `--analysts-all`: 使用所有可用的分析师（推荐）
 - `--analysts`: 指定特定分析师，用逗号分隔（例如：warren_buffett,charlie_munger）
-- `--model`: 指定模型名称（例如：deepseek-chat, glm-5, MiniMax-M2.5）
+- `--model`: 指定模型名称（例如：`poetry run aihf --model codex:gpt-6-astra`）
 - `--ollama`: 使用本地 Ollama 模型
 - `--start-date`: 开始日期（YYYY-MM-DD）
 - `--end-date`: 结束日期（YYYY-MM-DD）
@@ -159,12 +159,11 @@ npm run lint
 
 ### LLM 提供商支持
 
-系统通过 `src/llm/models.py` 中的统一接口支持多个 LLM 提供商：
+当前版本通过 `hedge_fund/llm/client.py` 中的统一接口支持多个 LLM 提供商：
 
-- 模型在 `src/llm/api_models.json` 和 `src/llm/ollama_models.json` 中定义
-- 使用 `get_model(model_name, model_provider, api_keys)` 实例化 LLM 客户端
-- 检查 `LLMModel.has_json_mode()` 以确定是否支持结构化输出
-- 美团/MiniMax：通过 `MEITUAN_API_KEY` 和 `MEITUAN_API_BASE` 使用 OpenAI 兼容 API
+- 模型在 `hedge_fund/llm/api_models.json` 中定义
+- 使用 `from hedge_fund.llm import make_llm`，通过 `make_llm(model)` 实例化客户端
+- `codex:` 使用 `codex login` 的 ChatGPT 账号；不带前缀的 GPT 模型使用 `OPENAI_API_KEY`
 
 ### 回测
 

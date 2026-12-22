@@ -65,6 +65,7 @@ from hedge_fund.data import CachedDataClient, CallMeter, FDClient
 from hedge_fund.data.bars import is_intraday
 from hedge_fund.data.sessions import completed_through
 from hedge_fund.fund import Fund, load_spec, normalize_universe
+from hedge_fund.llm import DEFAULT_MODEL
 from hedge_fund.paper import (
     deploy,
     is_running,
@@ -129,9 +130,9 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--model",
-        help="LLM the investor agents reason with, e.g. claude-opus-5-5 "
-        "(default: HEDGE_FUND_LLM_MODEL env, else the built-in default); quant "
-        "models ignore it",
+        help="Investor LLM (default: HEDGE_FUND_LLM_MODEL, else "
+        f"{DEFAULT_MODEL}). Use codex: for ChatGPT login or a bare GPT ID "
+        "for the OpenAI API. Quant models ignore it.",
     )
     commands = parser.add_subparsers(dest="command")
 

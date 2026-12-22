@@ -27,13 +27,12 @@ import requests
 
 from hedge_fund.llm import contract
 from hedge_fund.llm.registry import (
+    DEFAULT_MODEL,
     env_var_for,
     is_supported,
     provider_for,
     SUPPORTED_PROVIDERS,
 )
-
-DEFAULT_MODEL = "claude-opus-5-5"
 
 # Called with each piece of text as it arrives. None means don't stream.
 TokenListener = Callable[[str], None] | None
@@ -231,20 +230,21 @@ def make_llm(
     """Build the client for a model id, routed by the registry's provider.
 
     The id comes from the caller, else HEDGE_FUND_LLM_MODEL, else DEFAULT_MODEL — the
-    same seam the TUI's picker writes to. Raises with the name of the missing
-    environment variable, because that is the only thing the user can act on.
+    same seam the TUI's picker writes to. Only API providers need a key.
     """
     model = model or os.environ.get("HEDGE_FUND_LLM_MODEL") or DEFAULT_MODEL
     provider = provider_for(model)
     if provider is None:
-        # Unlisted ids still work: a model newer than the registry should not
-        # need a code change. Anthropic is the default transport.
-        provider = "Anthropic"
+        raise ValueError(f"Unknown LLM model {model!r}. Choose a registered model, e.g. {DEFAULT_MODEL}.")
     if not is_supported(provider):
         raise ValueError(
             f"No v2 client for {provider} (model {model}). "
             f"Supported: {', '.join(sorted(SUPPORTED_PROVIDERS))}."
         )
+
+    if provider == "ChatGPT":
+        from hedge_fund.llm.codex import CodexLLM
+        return CodexLLM(model, timeout, on_token)
 
     api_key = _require_key(provider)
 
@@ -280,26 +280,6 @@ def make_llm(
             model=model, api_key=api_key, timeout=timeout, max_retries=1,
             base_url=(os.getenv("MOONSHOT_BASE_URL")
                       or "https://api.moonshot.ai/v1"))
-    elif provider in {"Meituan", "MiniMax"}:
-        # Both providers expose an OpenAI-compatible endpoint. MiniMax can use
-        # its own credentials, or fall back to the shared Meituan gateway.
-        from langchain_openai import ChatOpenAI
-        gateway_key = api_key
-        if provider == "MiniMax":
-            gateway_key = os.getenv("MINIMAX_API_KEY") or os.getenv("MEITUAN_API_KEY")
-        base_url = (
-            os.getenv("MINIMAX_API_BASE") if provider == "MiniMax" else None
-        ) or os.getenv(
-            "MEITUAN_API_BASE", "https://aigc.sankuai.com/v1/openai/native"
-        )
-        chat = ChatOpenAI(
-            model=model,
-            api_key=gateway_key,
-            timeout=timeout,
-            max_retries=1,
-            max_tokens=max(max_tokens, 8192) if provider == "MiniMax" else max_tokens,
-            base_url=base_url,
-        )
     else:  # pragma: no cover - SUPPORTED_PROVIDERS is checked above
         raise ValueError(f"Unhandled provider {provider}")
 
@@ -309,7 +289,7 @@ def make_llm(
 def AnthropicLLM(model: str | None = None, **kwargs) -> LLMClient:  # noqa: N802
     """Back-compat shim: v2 was Anthropic-only, and this name is exported.
     Prefer make_llm(), which honours whichever model is selected."""
-    return make_llm(model or DEFAULT_MODEL, **kwargs)
+    return make_llm(model or "claude-opus-5-5", **kwargs)
 
 
 def _flatten(content, sep: str = "\n") -> str:
@@ -342,8 +322,6 @@ def _require_key(provider: str) -> str:
     env_var = env_var_for(provider)
     # Kimi accepts either name; v1 reads MOONSHOT_API_KEY first.
     key = (os.getenv("MOONSHOT_API_KEY") if provider == "Kimi" else None)
-    if provider == "MiniMax":
-        key = os.getenv("MINIMAX_API_KEY") or os.getenv("MEITUAN_API_KEY")
     key = key or (os.getenv(env_var) if env_var else None)
     if not key:
         raise ValueError(

@@ -1,28 +1,13 @@
 [
   {
-    "display_name": "MiniMax-M2.5 (美团)",
-    "model_name": "MiniMax-M2.5",
-    "provider": "MiniMax"
+    "display_name": "GPT-6 Astra",
+    "model_name": "codex:gpt-6-astra",
+    "provider": "ChatGPT"
   },
   {
-    "display_name": "MiniMax-M2.7 (美团)",
-    "model_name": "MiniMax-M2.7",
-    "provider": "MiniMax"
-  },
-  {
-    "display_name": "GLM-5 (美团)",
-    "model_name": "glm-5",
-    "provider": "Meituan"
-  },
-  {
-    "display_name": "DeepSeek V3 (美团)",
-    "model_name": "deepseek-chat",
-    "provider": "Meituan"
-  },
-  {
-    "display_name": "Qwen-Plus (美团)",
-    "model_name": "qwen-plus",
-    "provider": "Meituan"
+    "display_name": "GPT-5.6 Luna",
+    "model_name": "codex:gpt-5.6-luna",
+    "provider": "ChatGPT"
   },
   {
     "display_name": "GPT-5.4",

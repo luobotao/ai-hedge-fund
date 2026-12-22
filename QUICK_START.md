@@ -1,50 +1,40 @@
 # 快速开始指南
 
-## 运行主程序（带URL日志）
+## 使用 ChatGPT 账号运行
 
-### CN股票示例
-```bash
-poetry run python src/main.py --ticker 000001.SZ --analysts-all --model "MiniMax-M2.5"
-```
+安装 Codex CLI 后，用 `codex login` 选择 ChatGPT 登录。已登录的账号不用再次授权，也不用把登录令牌写入 `.env`。
 
-### HK股票示例
 ```bash
-poetry run python src/main.py --ticker 3690.HK --analysts-all --model "MiniMax-M2.5"
+codex login status
+poetry run aihf                            # 默认 codex:gpt-6-astra
+poetry run aihf --model codex:gpt-5.6-luna
 ```
 
-### 多个股票
-```bash
-poetry run python src/main.py --ticker 000001.SZ,3690.HK --analysts-all --model "MiniMax-M2.5"
+在首页按 `m` 切换模型。`codex:` 使用 ChatGPT 账号的 Codex 额度；不带前缀的 `gpt-6-astra` 等模型走独立计费的 OpenAI API，需要 `OPENAI_API_KEY`。行情服务另行配置。
+
+### 在 Python 中调用
+```python
+from hedge_fund.llm import make_llm
+
+llm = make_llm()
+print(llm.complete("只返回计算结果。", "17 + 6"))
 ```
 
-### 指定分析师
+### 回测与日志
+首次启动 `aihf` 后可使用示例策略。`--model` 放在 `backtest` 前。回测结果为标准输出，日志为标准错误：
 ```bash
-poetry run python src/main.py --ticker 000001.SZ --analysts "bill_ackman,charlie_munger" --model "MiniMax-M2.5"
+poetry run aihf --model codex:gpt-6-astra backtest ~/.hedge-fund/mandates/example.yaml \
+  --universe AAPL,MSFT --start 2026-01-05 --end 2026-01-09 > result.json 2> backtest.log
 ```
 
-直接用 shell 重定向即可，但需要注意该项目日志输出到 stderr，正常输出到 stdout：
+### 单独测试 A 股、港股行情（不调用模型）
+```python
+from hedge_fund.markets.router import MarketRouter
 
-# 只保存日志（stderr）到文件
-```bash
-poetry run python src/main.py --tickers AAPL --analysts-all --model "deepseek-chat" 2> output.log
+router = MarketRouter()
+for ticker in ("000001.SZ", "3690.HK"):
+    print(ticker, router.get_prices(ticker, "2024-01-02", "2024-01-05"))
 ```
-# 只保存正常输出（stdout）到文件
-```bash
-poetry run python src/main.py --tickers AAPL --analysts-all --model "deepseek-chat" > output.log
-```
-# 同时保存 stdout 和 stderr 到同一个文件
-```bash
-poetry run python src/main.py --tickers AAPL --analysts-all --model "deepseek-chat" > output.log 2>&1
-```
-# 同时保存 stdout 和 stderr 到不同文件
-```bash
-poetry run python src/main.py --tickers AAPL --analysts-all --model "deepseek-chat" > stdout.log 2> stderr.log
-```
-# 同时输出到控制台并保存到文件（tee）
-```bash
-poetry run python src/main.py --tickers AAPL --analysts-all --model "deepseek-chat" 2>&1 | tee output.log
-```
-推荐使用最后一条 tee 命令，既能在控制台看到实时输出，又能保存到文件。
 
 ## 查看URL日志
 

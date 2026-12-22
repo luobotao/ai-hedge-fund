@@ -30,8 +30,8 @@
 | tickers | JSON | 分析的股票代码列表 |
 | start_date | VARCHAR(20) | 分析开始日期 YYYY-MM-DD |
 | end_date | VARCHAR(20) | 分析结束日期 YYYY-MM-DD |
-| model_name | VARCHAR(100) | LLM模型名称 如MiniMax-M2.5 |
-| model_provider | VARCHAR(50) | LLM提供商 如meituan/openai |
+| model_name | VARCHAR(100) | LLM 模型名称，如 codex:gpt-6-astra |
+| model_provider | VARCHAR(50) | LLM 提供商，如 ChatGPT 或 OpenAI |
 | initial_cash | FLOAT | 初始现金 默认10万 |
 | margin_requirement | FLOAT | 保证金要求比率 0-1之间 |
 | status | VARCHAR(20) | 会话状态 RUNNING/COMPLETED/ERROR |

@@ -108,20 +108,18 @@ poetry run python test_data_sources.py
 
 ## 🚀 使用 Tushare
 
-配置完成后，所有 A股数据请求会自动优先使用 Tushare：
+配置完成后，直接测试 Tushare 数据源，无需调用模型：
 
 ```bash
-# 测试单个 A股
-poetry run python src/main.py \
-  --ticker 000001 \
-  --analysts "warren_buffett" \
-  --model "MiniMax-M2.5"
+poetry run python - <<'PY'
+from dotenv import load_dotenv
+from hedge_fund.markets.sources.tushare_source import TushareSource
 
-# 测试多个 A股
-poetry run python src/main.py \
-  --ticker 000001,600000,000002 \
-  --analysts-all \
-  --model "MiniMax-M2.5"
+load_dotenv(".env")
+source = TushareSource()
+for ticker in ("000001", "600000", "000002"):
+    print(ticker, len(source.get_prices(ticker, "2024-01-02", "2024-01-05")))
+PY
 ```
 
 ---

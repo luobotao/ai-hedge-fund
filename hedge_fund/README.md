@@ -50,7 +50,8 @@ poetry install                          # dependencies
 # .env needs (at repo root):
 #   FINANCIAL_DATASETS_API_KEY=...      # market/fundamentals data
 #   X402_WALLET_PRIVATE_KEY=0x...       # or pay per call with x402 (needs aihf[x402])
-#   ANTHROPIC_API_KEY=...               # only for LLM agents (Buffett)
+# For the default GPT investor model, sign in with ChatGPT via the Codex CLI:
+codex login status                     # if not signed in, run codex login
 
 # THE command. No arguments: launch the interactive app (a Textual TUI).
 # Two modes: paper trading (your funds — run the next session behind an
@@ -117,7 +118,7 @@ Data (point-in-time) → Alpha models → Portfolio → Risk → Execution → L
 |--------|------|--------|
 | `data/` | `DataClient` protocol, Financial Datasets client, disk cache | ✅ |
 | `signals/` | `AlphaModel` interface, PEAD, `LLMAgent` + 5 investor personas | ✅ |
-| `llm/` | LLM provider protocol, Anthropic client, prompt cache | ✅ |
+| `llm/` | LLM provider protocol, ChatGPT via Codex, API clients, prompt cache | ✅ |
 | `features/` | Point-in-time fundamentals snapshot (more features planned) | ◐ |
 | `fund/` | `FundSpec`/`StrategySpec` — mandates as YAML data — and the `Fund` object | ✅ |
 | `strategies/` | Strategy library (fundamental-ls, deep-value, inflections, earnings-drift) — add yours as a YAML | ✅ |

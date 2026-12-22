@@ -13,6 +13,36 @@ from hedge_fund.tui.app import HedgeFundApp
 from hedge_fund.tui.fixtures import render
 
 
+def test_chatgpt_picker_needs_data_but_not_an_openai_key(monkeypatch, isolated_configuration):
+    async def scenario():
+        app = HedgeFundApp()
+        async with app.run_test(size=(100, 35)) as pilot:
+            assert os.environ["HEDGE_FUND_LLM_MODEL"] == "codex:gpt-6-astra"
+            assert not home.demand_run_keys(app, Mock())
+            await pilot.pause()
+            assert isinstance(app.screen, home.DataKeyPromptScreen)
+            await pilot.press("escape")
+            monkeypatch.setenv("FINANCIAL_DATASETS_API_KEY", "fixture-data")
+            await pilot.press("m")
+            picker = app.screen.query_one("#picker-list", OptionList)
+            assert picker.highlighted == picker.get_option_index("codex:gpt-6-astra")
+            picker.highlighted = picker.get_option_index("codex:gpt-5.6-luna")
+            await pilot.press("enter", "k")
+            assert isinstance(app.screen, home.HomeScreen)
+            assert os.environ["HEDGE_FUND_LLM_MODEL"] == "codex:gpt-5.6-luna"
+            assert home.demand_run_keys(app, Mock()) is True
+            assert not isolated_configuration.exists()
+            await pilot.press("m")
+            picker = app.screen.query_one("#picker-list", OptionList)
+            picker.highlighted = picker.get_option_index("gpt-6-astra")
+            await pilot.press("enter")
+            assert not home.demand_run_keys(app, Mock())
+            await pilot.pause()
+            assert app.screen.query_one("#key-input", Input).placeholder == "OPENAI_API_KEY"
+
+    asyncio.run(scenario())
+
+
 @pytest.mark.parametrize("save", [True, False])
 def test_picker_and_masked_key_save_or_cancel(save, isolated_configuration):
     saved = isolated_configuration
